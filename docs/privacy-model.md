@@ -25,7 +25,7 @@ Generated reminder text should be short and low context:
 - Good: `Follow up with Riley Chen at Northstar Robotics`
 - Risky: `Email person at example dot com about the confidential procurement link`
 
-The sync command runs a privacy scan before creating reminder candidates. Rows with sensitive text in generated reminder content are skipped unless the configuration is changed.
+The sync command runs a privacy scan before creating reminder candidates. Rows with sensitive text in generated reminder content are skipped unless the configuration is changed. The reminder plan reports the source row that was skipped without printing the sensitive text.
 
 ## Publishing Checklist
 
