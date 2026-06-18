@@ -29,5 +29,6 @@ Keep `config.json` local. It is ignored by git.
 
 ```bash
 solopreneur-crm scan .
+solopreneur-crm validate-workbook --config config.json
 python -m unittest discover -s tests
 ```

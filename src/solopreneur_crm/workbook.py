@@ -56,6 +56,36 @@ OUTREACH_HEADERS = [
     "Owner",
 ]
 
+REQUIRED_SHEETS = ["Dashboard", "Contacts", "Interactions", "Outreach", "Lists", "Guide"]
+
+CONTACT_REQUIRED_HEADERS = [
+    "Contact ID",
+    "Company",
+    "Person",
+    "Status",
+    "Priority",
+    "Last Contact Date",
+    "Next Follow Up Date",
+    "Next Action",
+]
+
+INTERACTION_REQUIRED_HEADERS = [
+    "Interaction ID",
+    "Contact ID",
+    "Date",
+    "Summary",
+    "Outcome",
+]
+
+OUTREACH_REQUIRED_HEADERS = [
+    "Outreach ID",
+    "Contact ID",
+    "Step",
+    "Status",
+    "Due Date",
+    "Reminder Eligible",
+]
+
 
 def create_template(output_path: str | Path) -> Path:
     output = Path(output_path)
@@ -172,6 +202,119 @@ def refresh_dashboard(path: str | Path, config: CRMConfig | None = None) -> None
     wb.save(workbook_path)
 
 
+def validate_workbook(path: str | Path, config: CRMConfig) -> list[str]:
+    wb = load_workbook(path, data_only=True)
+    findings: list[str] = []
+
+    for sheet_name in REQUIRED_SHEETS:
+        if sheet_name not in wb.sheetnames:
+            findings.append(f"Missing sheet: {sheet_name}")
+
+    if "Contacts" in wb.sheetnames:
+        findings.extend(
+            _validate_sheet_headers(wb["Contacts"], "Contacts", CONTACT_REQUIRED_HEADERS)
+        )
+    if "Interactions" in wb.sheetnames:
+        findings.extend(
+            _validate_sheet_headers(
+                wb["Interactions"],
+                "Interactions",
+                INTERACTION_REQUIRED_HEADERS,
+            )
+        )
+    if "Outreach" in wb.sheetnames:
+        findings.extend(
+            _validate_sheet_headers(wb["Outreach"], "Outreach", OUTREACH_REQUIRED_HEADERS)
+        )
+
+    valid_statuses = set(config.active_statuses) | set(config.excluded_statuses)
+    contact_ids: set[str] = set()
+
+    if "Contacts" in wb.sheetnames:
+        contacts = wb["Contacts"]
+        headers = _header_map(contacts)
+        contact_ids = _collect_unique_ids(
+            contacts,
+            headers,
+            sheet_name="Contacts",
+            id_header="Contact ID",
+            findings=findings,
+        )
+        _validate_statuses(
+            contacts,
+            headers,
+            sheet_name="Contacts",
+            valid_statuses=valid_statuses,
+            findings=findings,
+        )
+        _validate_date_columns(
+            contacts,
+            headers,
+            sheet_name="Contacts",
+            date_headers=["Last Contact Date", "Next Follow Up Date"],
+            findings=findings,
+        )
+
+    if "Interactions" in wb.sheetnames:
+        interactions = wb["Interactions"]
+        headers = _header_map(interactions)
+        _collect_unique_ids(
+            interactions,
+            headers,
+            sheet_name="Interactions",
+            id_header="Interaction ID",
+            findings=findings,
+        )
+        _validate_contact_references(
+            interactions,
+            headers,
+            sheet_name="Interactions",
+            contact_ids=contact_ids,
+            findings=findings,
+        )
+        _validate_date_columns(
+            interactions,
+            headers,
+            sheet_name="Interactions",
+            date_headers=["Date", "Next Follow Up Date"],
+            findings=findings,
+        )
+
+    if "Outreach" in wb.sheetnames:
+        outreach = wb["Outreach"]
+        headers = _header_map(outreach)
+        _collect_unique_ids(
+            outreach,
+            headers,
+            sheet_name="Outreach",
+            id_header="Outreach ID",
+            findings=findings,
+        )
+        _validate_contact_references(
+            outreach,
+            headers,
+            sheet_name="Outreach",
+            contact_ids=contact_ids,
+            findings=findings,
+        )
+        _validate_statuses(
+            outreach,
+            headers,
+            sheet_name="Outreach",
+            valid_statuses=valid_statuses,
+            findings=findings,
+        )
+        _validate_date_columns(
+            outreach,
+            headers,
+            sheet_name="Outreach",
+            date_headers=["Due Date"],
+            findings=findings,
+        )
+
+    return findings
+
+
 def _rows_as_dicts(ws: Any) -> list[dict[str, Any]]:
     header = [cell.value for cell in ws[1]]
     result: list[dict[str, Any]] = []
@@ -180,6 +323,99 @@ def _rows_as_dicts(ws: Any) -> list[dict[str, Any]]:
             continue
         result.append({str(key): value for key, value in zip(header, values) if key})
     return result
+
+
+def _header_map(ws: Any) -> dict[str, int]:
+    return {
+        str(cell.value).strip(): cell.column
+        for cell in ws[1]
+        if cell.value is not None and str(cell.value).strip()
+    }
+
+
+def _validate_sheet_headers(ws: Any, sheet_name: str, required: list[str]) -> list[str]:
+    headers = _header_map(ws)
+    return [f"{sheet_name} missing required column: {header}" for header in required if header not in headers]
+
+
+def _collect_unique_ids(
+    ws: Any,
+    headers: dict[str, int],
+    sheet_name: str,
+    id_header: str,
+    findings: list[str],
+) -> set[str]:
+    column = headers.get(id_header)
+    if not column:
+        return set()
+
+    seen: dict[str, int] = {}
+    ids: set[str] = set()
+    for row_number in range(2, ws.max_row + 1):
+        value = _cell_text(ws, row_number, column)
+        if not value:
+            continue
+        ids.add(value)
+        if value in seen:
+            findings.append(
+                f"{sheet_name} row {row_number} duplicates {id_header} from row {seen[value]}: {value}"
+            )
+        else:
+            seen[value] = row_number
+    return ids
+
+
+def _validate_statuses(
+    ws: Any,
+    headers: dict[str, int],
+    sheet_name: str,
+    valid_statuses: set[str],
+    findings: list[str],
+) -> None:
+    column = headers.get("Status")
+    if not column:
+        return
+    for row_number in range(2, ws.max_row + 1):
+        value = _cell_text(ws, row_number, column)
+        if value and value not in valid_statuses:
+            findings.append(f"{sheet_name} row {row_number} has unknown status: {value}")
+
+
+def _validate_contact_references(
+    ws: Any,
+    headers: dict[str, int],
+    sheet_name: str,
+    contact_ids: set[str],
+    findings: list[str],
+) -> None:
+    column = headers.get("Contact ID")
+    if not column or not contact_ids:
+        return
+    for row_number in range(2, ws.max_row + 1):
+        value = _cell_text(ws, row_number, column)
+        if value and value not in contact_ids:
+            findings.append(f"{sheet_name} row {row_number} references unknown Contact ID: {value}")
+
+
+def _validate_date_columns(
+    ws: Any,
+    headers: dict[str, int],
+    sheet_name: str,
+    date_headers: list[str],
+    findings: list[str],
+) -> None:
+    for header in date_headers:
+        column = headers.get(header)
+        if not column:
+            continue
+        for row_number in range(2, ws.max_row + 1):
+            value = ws.cell(row=row_number, column=column).value
+            if value not in (None, "") and _coerce_date(value) is None:
+                findings.append(f"{sheet_name} row {row_number} has invalid {header}: {value}")
+
+
+def _cell_text(ws: Any, row_number: int, column: int) -> str:
+    return str(ws.cell(row=row_number, column=column).value or "").strip()
 
 
 def _coerce_date(value: Any) -> date | None:
