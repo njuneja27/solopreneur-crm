@@ -21,6 +21,7 @@ pip install -e .
 
 solopreneur-crm create-template --output examples/solopreneur_crm_template.xlsx
 solopreneur-crm scan .
+solopreneur-crm validate-workbook --config config.example.json
 solopreneur-crm reminders --config config.example.json
 ```
 

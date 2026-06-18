@@ -13,7 +13,12 @@ from .reminders import (
     completed_generated_reminders,
     load_existing_generated_reminders,
 )
-from .workbook import append_completed_interactions, create_template, refresh_dashboard
+from .workbook import (
+    append_completed_interactions,
+    create_template,
+    refresh_dashboard,
+    validate_workbook,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -38,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     dashboard_parser = subparsers.add_parser("dashboard-refresh", help="Refresh dashboard formulas")
     dashboard_parser.add_argument("--config", default="config.example.json")
     dashboard_parser.add_argument("--workbook", default=None)
+
+    validate_parser = subparsers.add_parser("validate-workbook", help="Validate workbook structure")
+    validate_parser.add_argument("--config", default="config.example.json")
+    validate_parser.add_argument("--workbook", default=None)
 
     args = parser.parse_args(argv)
 
@@ -88,6 +97,18 @@ def main(argv: list[str] | None = None) -> int:
         workbook_path = Path(args.workbook).resolve() if args.workbook else config.workbook_path
         refresh_dashboard(workbook_path, config)
         print(f"Refreshed dashboard: {workbook_path}")
+        return 0
+
+    if args.command == "validate-workbook":
+        config = CRMConfig.from_file(args.config)
+        workbook_path = Path(args.workbook).resolve() if args.workbook else config.workbook_path
+        findings = validate_workbook(workbook_path, config)
+        if findings:
+            print(f"Workbook validation failed: {workbook_path}", file=sys.stderr)
+            for finding in findings:
+                print(f"  - {finding}", file=sys.stderr)
+            return 1
+        print(f"Workbook validation passed: {workbook_path}")
         return 0
 
     parser.error("unknown command")
