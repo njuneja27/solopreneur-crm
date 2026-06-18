@@ -47,6 +47,12 @@ class ReminderCandidate:
 
 
 @dataclass(frozen=True)
+class ReminderCandidateReport:
+    candidates: tuple[ReminderCandidate, ...]
+    skip: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class ReminderPlan:
     create: tuple[ReminderCandidate, ...]
     replace: tuple[ReminderCandidate, ...]

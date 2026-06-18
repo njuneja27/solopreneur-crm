@@ -8,7 +8,7 @@ import unittest
 from openpyxl import load_workbook
 
 from solopreneur_crm.config import CRMConfig
-from solopreneur_crm.reminders import build_candidates, build_plan, parse_marker
+from solopreneur_crm.reminders import build_candidate_report, build_candidates, build_plan, parse_marker
 from solopreneur_crm.workbook import (
     append_completed_interactions,
     create_template,
@@ -61,6 +61,18 @@ class ReminderTests(unittest.TestCase):
 
         candidates = build_candidates(str(self.path), self.config, today=date(2026, 6, 18))
         self.assertFalse(any(item.key == "Contacts:C-001" for item in candidates))
+
+    def test_sensitive_text_skip_is_reported_without_sensitive_text(self) -> None:
+        wb = load_workbook(self.path)
+        ws = wb["Contacts"]
+        address = "riley" + "@" + "example" + "." + "com"
+        ws["M2"] = f"Email {address} with the details"
+        wb.save(self.path)
+
+        report = build_candidate_report(str(self.path), self.config, today=date(2026, 6, 18))
+
+        self.assertIn("privacy-sensitive reminder text: Contacts:C-001", report.skip)
+        self.assertFalse(any(address in reason for reason in report.skip))
 
     def test_plan_handles_existing_replace_and_obsolete(self) -> None:
         candidates = build_candidates(str(self.path), self.config, today=date(2026, 6, 18))

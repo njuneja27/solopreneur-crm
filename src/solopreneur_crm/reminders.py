@@ -6,7 +6,7 @@ import re
 import subprocess
 
 from .config import CRMConfig
-from .models import ContactRow, OutreachRow, ReminderCandidate, ReminderPlan
+from .models import ContactRow, OutreachRow, ReminderCandidate, ReminderCandidateReport, ReminderPlan
 from .privacy import compile_patterns, has_sensitive_text
 from .workbook import load_contacts, load_outreach
 
@@ -21,11 +21,20 @@ def build_candidates(
     config: CRMConfig,
     today: date | None = None,
 ) -> tuple[ReminderCandidate, ...]:
+    return build_candidate_report(workbook_path, config, today=today).candidates
+
+
+def build_candidate_report(
+    workbook_path: str,
+    config: CRMConfig,
+    today: date | None = None,
+) -> ReminderCandidateReport:
     current_day = today or date.today()
     default_time = _parse_time(config.default_reminder_time)
     patterns = compile_patterns(config.sensitive_text_patterns)
     contacts = {contact.contact_id: contact for contact in load_contacts(workbook_path)}
     candidates: list[ReminderCandidate] = []
+    skip: list[str] = []
 
     for contact in contacts.values():
         if not _is_contact_eligible(contact, config):
@@ -35,6 +44,7 @@ def build_candidates(
             continue
         candidate = _candidate_from_contact(contact, due_date, default_time, config)
         if has_sensitive_text(f"{candidate.title}\n{candidate.notes}", patterns):
+            skip.append(f"privacy-sensitive reminder text: {candidate.key}")
             continue
         candidates.append(candidate)
 
@@ -44,10 +54,14 @@ def build_candidates(
             continue
         candidate = _candidate_from_outreach(outreach, contact, outreach.due_date, default_time, config)
         if has_sensitive_text(f"{candidate.title}\n{candidate.notes}", patterns):
+            skip.append(f"privacy-sensitive reminder text: {candidate.key}")
             continue
         candidates.append(candidate)
 
-    return tuple(sorted(candidates, key=lambda item: (item.due_at, item.key)))
+    return ReminderCandidateReport(
+        candidates=tuple(sorted(candidates, key=lambda item: (item.due_at, item.key))),
+        skip=tuple(skip),
+    )
 
 
 def build_plan(
@@ -55,6 +69,7 @@ def build_plan(
     existing: list[dict[str, str]] | None = None,
     replace_existing: bool = False,
     delete_obsolete: bool = False,
+    extra_skip: tuple[str, ...] = (),
 ) -> ReminderPlan:
     existing_by_key = {
         item["key"]: item
@@ -65,7 +80,7 @@ def build_plan(
 
     create: list[ReminderCandidate] = []
     replace: list[ReminderCandidate] = []
-    skip: list[str] = []
+    skip: list[str] = list(extra_skip)
 
     for candidate in candidates:
         if candidate.key not in existing_by_key:

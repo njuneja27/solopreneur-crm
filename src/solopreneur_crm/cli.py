@@ -8,7 +8,7 @@ from .config import CRMConfig
 from .privacy import compile_patterns, scan_path
 from .reminders import (
     apply_plan,
-    build_candidates,
+    build_candidate_report,
     build_plan,
     completed_generated_reminders,
     load_existing_generated_reminders,
@@ -63,13 +63,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "reminders":
         config = CRMConfig.from_file(args.config)
         workbook_path = Path(args.workbook).resolve() if args.workbook else config.workbook_path
-        candidates = build_candidates(str(workbook_path), config)
+        report = build_candidate_report(str(workbook_path), config)
         existing = load_existing_generated_reminders(config, allow_unavailable=not args.apply)
         plan = build_plan(
-            candidates,
+            report.candidates,
             existing=existing,
             replace_existing=args.replace_existing,
             delete_obsolete=args.delete_obsolete,
+            extra_skip=report.skip,
         )
         _print_plan(plan)
         if args.record_completed:
