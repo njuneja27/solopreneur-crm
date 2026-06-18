@@ -1,0 +1,16 @@
+{
+  "tracker_path": ".",
+  "workbook_filename": "examples/solopreneur_crm_template.xlsx",
+  "reminders_list_name": "Solopreneur CRM",
+  "default_reminder_time": "09:00",
+  "product_display_name": "Solopreneur CRM",
+  "generated_marker": "solopreneur-crm",
+  "active_statuses": ["Active", "Warm", "Follow-up", "Intro Made", "Proposal"],
+  "excluded_statuses": ["Closed Won", "Closed Lost", "Dormant", "Do Not Contact", "Demo Scheduled"],
+  "sensitive_text_patterns": [
+    "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b",
+    "https?://\\S+",
+    "\\b(?:\\+?1[-.\\s]?)?(?:\\(?\\d{3}\\)?[-.\\s]?){2}\\d{4}\\b",
+    "(?i)\\b(api[_-]?key|secret|token|password|credential)\\b"
+  ]
+}

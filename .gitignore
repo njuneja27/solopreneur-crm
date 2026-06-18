@@ -1,0 +1,36 @@
+# Local CRM data
+*.xlsx
+!examples/solopreneur_crm_template.xlsx
+!templates/*.xlsx
+*.xlsm
+*.xls
+*.bak
+notes/
+logs/
+backups/
+exports/
+
+# Secrets and local config
+.env
+.env.*
+config.json
+*.secret
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# macOS/editor
+.DS_Store
+.idea/
+.vscode/
