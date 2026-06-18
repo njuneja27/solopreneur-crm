@@ -34,7 +34,7 @@ On macOS, after reviewing the dry-run plan:
 solopreneur-crm reminders --config config.example.json --apply --replace-existing --delete-obsolete
 ```
 
-Use `--record-completed` only when you want completed generated reminders written back to the workbook as interaction rows.
+Use `--record-completed` only when you want completed generated reminders written back to the workbook as interaction rows. This can update the workbook even when Apple Reminders is otherwise in dry-run mode.
 
 ## Workbook Tabs
 

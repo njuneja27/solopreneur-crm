@@ -72,15 +72,26 @@ def main(argv: list[str] | None = None) -> int:
             delete_obsolete=args.delete_obsolete,
         )
         _print_plan(plan)
+        writeback_count: int | None = None
         if args.record_completed:
             completions = completed_generated_reminders(config)
-            count = append_completed_interactions(workbook_path, completions)
-            print(f"Recorded completed generated reminders: {count}")
+            writeback_count = append_completed_interactions(workbook_path, completions)
+            if writeback_count:
+                print(f"Workbook writeback applied: recorded completed reminders: {writeback_count}")
+            else:
+                print("Workbook writeback checked: no completed generated reminders to record.")
         if args.apply:
             apply_plan(plan, config)
             print("Applied reminder plan.")
+        elif writeback_count:
+            print(
+                "Apple Reminders dry run only. Workbook writeback was applied because "
+                "--record-completed was set."
+            )
+        elif writeback_count == 0:
+            print("Apple Reminders dry run only. No workbook writeback was needed.")
         else:
-            print("Dry run only. Re-run with --apply to write Apple Reminders.")
+            print("Apple Reminders dry run only. Re-run with --apply to write Apple Reminders.")
         return 0
 
     if args.command == "dashboard-refresh":

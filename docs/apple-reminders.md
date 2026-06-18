@@ -35,7 +35,7 @@ solopreneur-crm reminders --config config.example.json --apply --replace-existin
 
 ## Completed Writeback
 
-`--record-completed` appends completed generated reminders to the `Interactions` sheet. Review the workbook afterward.
+`--record-completed` appends completed generated reminders to the `Interactions` sheet. This is a workbook writeback and can happen even when Apple Reminders is otherwise in dry-run mode. Review the workbook afterward.
 
 ## Limitations
 
