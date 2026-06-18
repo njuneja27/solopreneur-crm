@@ -15,7 +15,7 @@ This repo contains only synthetic example data. Do not copy private CRM data int
 ## Quick Start
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 
@@ -54,8 +54,8 @@ The scanner checks for common sensitive strings such as emails, URLs, phone numb
 ## Development
 
 ```bash
-python -m unittest discover -s tests
-python scripts/generate_template.py --output examples/solopreneur_crm_template.xlsx
+make test
+make template
 ```
 
 ## License

@@ -3,7 +3,7 @@
 ## Install
 
 ```bash
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 ```
@@ -29,5 +29,5 @@ Keep `config.json` local. It is ignored by git.
 
 ```bash
 solopreneur-crm scan .
-python -m unittest discover -s tests
+make test
 ```
