@@ -8,7 +8,12 @@ import unittest
 from openpyxl import load_workbook
 
 from solopreneur_crm.config import CRMConfig
-from solopreneur_crm.reminders import build_candidates, build_plan, parse_marker
+from solopreneur_crm.reminders import (
+    build_candidates,
+    build_plan,
+    duplicate_followup_warnings,
+    parse_marker,
+)
 from solopreneur_crm.workbook import (
     append_completed_interactions,
     create_template,
@@ -71,6 +76,18 @@ class ReminderTests(unittest.TestCase):
         plan = build_plan(candidates, existing, replace_existing=True, delete_obsolete=True)
         self.assertTrue(any(item.key == "Contacts:C-001" for item in plan.replace))
         self.assertIn("Contacts:C-999", plan.delete_obsolete)
+
+    def test_duplicate_same_day_followups_are_reported_as_warnings(self) -> None:
+        candidates = build_candidates(str(self.path), self.config, today=date(2026, 6, 18))
+
+        warnings = duplicate_followup_warnings(candidates)
+
+        self.assertEqual(
+            warnings,
+            (
+                "multiple reminders for C-001 on 2026-06-22: Contacts:C-001, Outreach:O-001",
+            ),
+        )
 
     def test_completed_reminder_writeback_appends_interaction(self) -> None:
         count = append_completed_interactions(

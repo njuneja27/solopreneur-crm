@@ -11,6 +11,7 @@ from .reminders import (
     build_candidates,
     build_plan,
     completed_generated_reminders,
+    duplicate_followup_warnings,
     load_existing_generated_reminders,
 )
 from .workbook import append_completed_interactions, create_template, refresh_dashboard
@@ -71,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
             replace_existing=args.replace_existing,
             delete_obsolete=args.delete_obsolete,
         )
-        _print_plan(plan)
+        _print_plan(plan, duplicate_followup_warnings(candidates))
         if args.record_completed:
             completions = completed_generated_reminders(config)
             count = append_completed_interactions(workbook_path, completions)
@@ -94,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
     return 2
 
 
-def _print_plan(plan) -> None:
+def _print_plan(plan, warnings: tuple[str, ...] = ()) -> None:
     print("Reminder plan")
     print(f"  create: {len(plan.create)}")
     for candidate in plan.create:
@@ -108,6 +109,9 @@ def _print_plan(plan) -> None:
     print(f"  skip: {len(plan.skip)}")
     for reason in plan.skip:
         print(f"    = {reason}")
+    print(f"  warnings: {len(warnings)}")
+    for warning in warnings:
+        print(f"    ! {warning}")
 
 
 if __name__ == "__main__":

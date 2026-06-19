@@ -46,6 +46,8 @@ Important columns:
 
 `Outreach` tracks planned steps. Rows with `Reminder Eligible = Yes`, an active status, and a due date can produce reminder candidates.
 
+If a contact-level follow-up and an outreach step land on the same date for the same contact, the reminder plan reports a warning. It does not suppress either reminder automatically.
+
 ## Status Rules
 
 Active and excluded statuses are configured in `config.example.json`.

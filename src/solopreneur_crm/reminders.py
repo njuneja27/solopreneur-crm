@@ -89,6 +89,20 @@ def build_plan(
     )
 
 
+def duplicate_followup_warnings(candidates: tuple[ReminderCandidate, ...]) -> tuple[str, ...]:
+    grouped: dict[tuple[str, date], list[ReminderCandidate]] = {}
+    for candidate in candidates:
+        grouped.setdefault((candidate.contact_id, candidate.due_at.date()), []).append(candidate)
+
+    warnings: list[str] = []
+    for (contact_id, due_date), items in sorted(grouped.items()):
+        if len(items) < 2:
+            continue
+        keys = ", ".join(item.key for item in sorted(items, key=lambda item: item.key))
+        warnings.append(f"multiple reminders for {contact_id} on {due_date:%Y-%m-%d}: {keys}")
+    return tuple(warnings)
+
+
 def parse_marker(text: str, expected_marker: str) -> tuple[str, str] | None:
     match = MARKER_RE.search(text or "")
     if not match or match.group("marker") != expected_marker:
